@@ -1,9 +1,12 @@
-﻿#include "lexical_analyzer.h"
+﻿#include <clocale>
+#include "lexical_analyzer.h"
 #include "grammar_parser.h"
 #include "syntax_analyzer.h"
+#include "asm_generator.h"
 
 int main()
 {
+	std::setlocale(LC_ALL, "Russian");
 	LexicalAnalyzer lx;
 	lx.tokenize("test_program1.txt");
 
@@ -20,5 +23,8 @@ int main()
 
 	SyntaxAnalyzer s;
 	s.parse("tokens.txt");
+
+	AsmGenerator::write("program.asm", s.get_poliz());
+
 	return 0;
 }
