@@ -6,6 +6,7 @@
 #include <queue>
 #include <memory>
 #include <string>
+#include <cstdlib>
 #include "grammar.h"
 #include "dynamic_table.h"
 
@@ -31,7 +32,7 @@ class SyntaxAnalyzer
 private:
 	const StaticTable& static_table;
 	const ParsingTable& parsing_table;
-	const DynamicTable& dynamic_table;
+	const DynamicTable dynamic_table;          // хранится по значению (раньше была ссылка на временный объект)
 
 	std::vector<std::unique_ptr<Node>> pool;   // владеет всеми узлами
 	Node* root = nullptr;
@@ -46,14 +47,13 @@ private:
 		int type = sym.type;
 		switch (type)
 		{
-		case symbol_type::ID:          s = "id"; break;
-		case symbol_type::CONST_ID:    s = "const_id"; break;
-		case symbol_type::INT_LITERAL: s = "int_literal"; break;
+		case symbol_type::ID:            s = "id"; break;
+		case symbol_type::CONST_ID:      s = "const_id"; break;
+		case symbol_type::INT_LITERAL:   s = "int_literal"; break;
 		case symbol_type::EXPR_OPERATOR: s = "operator"; break;
-		case symbol_type::EPSILON:     s = "eps"; break;
-		case symbol_type::ENDOFFILE:   s = "#"; break;
-		case symbol_type::ACTION:      s = ACTIONS.at(sym.index).second; break;
-		default:                       s = static_table.at(sym.index).second;
+		case symbol_type::EPSILON:       s = "eps"; break;
+		case symbol_type::ENDOFFILE:     s = "#"; break;
+		default:                         s = static_table.at(sym.index).second;
 		}
 		return s;
 	}
@@ -88,9 +88,7 @@ private:
 		switch (t.type)
 		{
 		case symbol_type::ID:
-			return dynamic_table.at(t.index).name;
 		case symbol_type::CONST_ID:
-			return dynamic_table.at(t.index).name;
 		case symbol_type::INT_LITERAL:
 			return dynamic_table.at(t.index).name;
 		default:
@@ -98,7 +96,7 @@ private:
 		}
 	}
 
-	// ---------- вспомогательные для обхода ----------
+	// ---------- вспомогательные для обхода дерева ----------
 
 	int NT(const char* name) { return static_table.find(name); }
 
@@ -127,6 +125,7 @@ private:
 		return n->ch.empty() && n->sym.type == symbol_type::KEYWORD && text_of(n->tok) == "break";
 	}
 
+	// терминальные листья поддерева слева направо
 	void leaves(Node* n, std::vector<Node*>& v)
 	{
 		if (n->ch.empty())
@@ -138,6 +137,7 @@ private:
 		for (auto c : n->ch) leaves(c, v);
 	}
 
+	// ---------- вывод меток и переходов ----------
 	std::string label(int l) { return "m" + std::to_string(l); }
 	void emit_label(int l) { poliz.push_back(label(l) + ":"); }
 	void emit_jump(const char* kind, int l) { poliz.push_back(label(l)); poliz.push_back(kind); }
@@ -150,7 +150,7 @@ private:
 		return 1;                                  // == != <
 	}
 
-	// ---------- выражение: листья слева направо -> ОПЗ (алгоритм Дейкстры) ----------
+	// ---------- выражение: листья слева направо -> ПОЛИЗ (алгоритм Дейкстры) ----------
 	void gen_expr(Node* e)
 	{
 		std::vector<Node*> lv;
@@ -198,6 +198,8 @@ private:
 	// break_label: метка конца ближайшего switch (-1 вне switch)
 	void gen(Node* n, int break_label)
 	{
+		if (!n) return;                            // пустой LOOP_BLOCK / отсутствующий узел
+
 		if (is_nt(n, "ASSIGNMENT"))                // id = EXPRESSION ;
 		{
 			poliz.push_back(text_of(n->ch[0]->tok));
@@ -232,16 +234,11 @@ private:
 		}
 		else if (is_break(n))
 		{
-			if (break_label < 0)
-			{
-				std::cerr << "Semantic error: break outside switch\n";
-				exit(1);
-			}
 			emit_jump("БП", break_label);
 		}
 		else
 		{
-			for (auto c : n->ch) gen(c, break_label);   // BLOCK, LOOP_BLOCK, ...
+			for (auto c : n->ch) gen(c, break_label);   // S, BLOCK, LOOP_BLOCK, ...
 		}
 	}
 
@@ -249,6 +246,16 @@ private:
 	{
 		if (is_nt(n, "CASE") || is_nt(n, "DEFAULT")) { cases.push_back(n); return; }
 		for (auto c : n->ch) collect_cases(c, cases);
+	}
+
+	void print_poliz(std::ofstream &output_stream)
+	{
+		for (const auto& s : poliz)
+		{
+			output_stream << s;
+			bool end_of_line = (s == "УПЛ" || s == "БП" || s == "=" || s.back() == ':');
+			output_stream << (end_of_line ? '\n' : ' ');
+		}
 	}
 
 	void gen_cases(Node* body, const std::string& t, int end)
@@ -263,7 +270,7 @@ private:
 			if (is_nt(c, "CASE"))
 			{
 				int body_label = -1;
-				if (!first)                        // проваливание мимо проверки
+				if (!first)                        // проваливание из предыдущего тела мимо проверки
 				{
 					body_label = label_cnt++;
 					emit_jump("БП", body_label);
@@ -292,7 +299,7 @@ private:
 public:
 
 	SyntaxAnalyzer()
-		: parsing_table(PARSING_TABLE), static_table(STATIC_TABLE), dynamic_table(DynamicTable("dynamic_table.txt"))
+		: static_table(STATIC_TABLE), parsing_table(PARSING_TABLE), dynamic_table("dynamic_table.txt")
 	{}
 
 	void parse(std::string file_name)
@@ -362,11 +369,7 @@ public:
 				continue;                          // у узла нет детей
 
 			for (const auto& s : rule)
-			{
-				if (s.type == symbol_type::ACTION) // действия в дерево не попадают
-					continue;
 				node->ch.push_back(make_node(s));
-			}
 			for (int i = (int)node->ch.size() - 1; i >= 0; i--)
 				parse_stack.push({ node->ch[i]->sym, node->ch[i] });
 		}
@@ -377,24 +380,15 @@ public:
 			exit(1);
 		}
 
-		// ОПЗ
+		// ПОЛИЗ
 		poliz.clear();
 		label_cnt = 0;
 		tmp_cnt = 0;
 		gen(root, -1);
-		print_poliz();
-	}
-
-	void print_poliz()
-	{
-		std::cout << "\nPOLIZ:\n";
-		for (const auto& s : poliz)
-		{
-			std::cout << s;
-			bool end_of_line = (s == "УПЛ" || s == "БП" || s == "=" || s.back() == ':');
-			std::cout << (end_of_line ? '\n' : ' ');
-		}
+		std::ofstream output("poliz_out.txt");
+		print_poliz(output);
 	}
 
 	const std::vector<std::string>& get_poliz() const { return poliz; }
+	int temp_count() const { return tmp_cnt; }     // сколько переменных t0..tN нужно объявить в .data
 };

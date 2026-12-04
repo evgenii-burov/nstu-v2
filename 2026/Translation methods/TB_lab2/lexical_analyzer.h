@@ -206,7 +206,7 @@ public:
 				}
 
 				//process const
-				int const_index = dynamic_table.insert(const_str, "inta", symbol_type::CONST_ID, "-");
+				int const_index = dynamic_table.insert(const_str, "int", symbol_type::CONST_ID, "-");
 				tokens.push_back(symbol{ symbol_type::CONST_ID, const_index });
 
 				current_state = S;
