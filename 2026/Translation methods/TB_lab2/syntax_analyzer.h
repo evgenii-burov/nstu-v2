@@ -144,7 +144,7 @@ private:
 
 	static int prio(const std::string& o)
 	{
-		if (o == "neg") return 4;
+		if (o == "@neg") return 4;
 		if (o == "*") return 3;
 		if (o == "+" || o == "-") return 2;
 		return 1;                                  // == != <
@@ -180,9 +180,9 @@ private:
 			}
 			else
 			{
-				if (s == "-" && !prev_operand) s = "neg";     // унарный минус
+				if (s == "-" && !prev_operand) s = "@neg";     // унарный минус
 				while (!st.empty() && st.back() != "(" &&
-					(prio(st.back()) > prio(s) || (prio(st.back()) == prio(s) && s != "neg")))
+					(prio(st.back()) > prio(s) || (prio(st.back()) == prio(s) && s != "@neg")))
 				{
 					poliz.push_back(st.back());
 					st.pop_back();
@@ -234,7 +234,7 @@ private:
 		}
 		else if (is_break(n))
 		{
-			emit_jump("БП", break_label);
+			emit_jump("@JMP", break_label);
 		}
 		else
 		{
@@ -263,7 +263,7 @@ private:
 				if (!first)                        // проваливание из предыдущего тела мимо проверки
 				{
 					body_label = label_cnt++;
-					emit_jump("БП", body_label);
+					emit_jump("@JMP", body_label);
 				}
 				if (next != -1) emit_label(next);
 
@@ -271,7 +271,7 @@ private:
 				gen_expr(child_nt(c, "CONST_EXPRESSION"));
 				poliz.push_back("==");
 				next = label_cnt++;
-				emit_jump("УПЛ", next);
+				emit_jump("@JZ", next);
 
 				if (body_label != -1) emit_label(body_label);
 				gen(child_nt(c, "LOOP_BLOCK"), end);
@@ -384,7 +384,7 @@ public:
 		for (const auto& s : poliz)
 		{
 			std::cout << s;
-			bool end_of_line = (s == "УПЛ" || s == "БП" || s == "=" || s.back() == ':');
+			bool end_of_line = (s == "@JZ" || s == "@JMP" || s == "=" || s.back() == ':');
 			std::cout << (end_of_line ? '\n' : ' ');
 		}
 	}

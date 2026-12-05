@@ -1,0 +1,2 @@
+Error: Unknown symbol at position (1, 9)
+

@@ -1,4 +1,4 @@
-int main(){
+int main@(){
 	const int CONST_NUM = -22;
 	int a = 213;
 	switch(a){
