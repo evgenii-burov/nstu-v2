@@ -9,7 +9,7 @@ int main()
 {
 	CerrToFile errors(ERROR_FILE);
 	LexicalAnalyzer lx;
-	lx.tokenize("test_program1.txt");
+	lx.tokenize("test_program2.txt");
 
 	GrammarParser gp;
 
