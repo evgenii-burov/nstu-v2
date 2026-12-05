@@ -45,12 +45,12 @@ private:
 	explicit AsmGenerator(const std::vector<std::string>& p) : poliz(p) {}
 
 	// ---------- классификация токенов ----------
-	static bool is_jump(const std::string& s) { return s == "БП" || s == "УПЛ"; }
+	static bool is_jump(const std::string& s) { return s == "@JMP" || s == "@JZ"; }
 
 	static bool is_op(const std::string& s)
 	{
 		return s == "+" || s == "-" || s == "*" || s == "==" || s == "!=" ||
-			s == "<" || s == "neg" || s == "=";
+			s == "<" || s == "@neg" || s == "=";
 	}
 
 	static bool is_number(const std::string& s)
@@ -92,7 +92,7 @@ private:
 
 	void gen_op(const std::string& op)
 	{
-		if (op == "neg")
+		if (op == "@neg")
 		{
 			ins("pop eax");
 			ins("neg eax");
@@ -141,7 +141,7 @@ private:
 					exit(1);
 				}
 				const std::string& kind = poliz[++i];
-				if (kind == "БП")
+				if (kind == "@JMP")
 					ins("jmp " + label_name(s));
 				else                           // УПЛ
 				{

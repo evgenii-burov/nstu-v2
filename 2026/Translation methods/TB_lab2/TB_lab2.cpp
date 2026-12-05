@@ -3,12 +3,13 @@
 #include "grammar_parser.h"
 #include "syntax_analyzer.h"
 #include "asm_generator.h"
+#include "error_handling.h"
 
 int main()
 {
-	std::setlocale(LC_ALL, "Russian");
+	CerrToFile errors(ERROR_FILE);
 	LexicalAnalyzer lx;
-	lx.tokenize("test_program1.txt");
+	lx.tokenize("test_program2.txt");
 
 	GrammarParser gp;
 

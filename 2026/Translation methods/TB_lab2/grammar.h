@@ -54,17 +54,6 @@ std::set<int> NONSPECIFIC_SYMBOLS = std::set<int>({ ID, CONST_ID, INT_LITERAL, E
 
 const int NONSPECIFIC_INDEX = -1;
 
-//struct SymbolKeyCompare {
-//	bool operator()(const std::pair<int, symbol>& a,
-//		const std::pair<int, symbol>& b) const
-//	{
-//		if (a.first != b.first) return a.first < b.first;
-//		if (a.second.index == -1 || b.second.index == -1) return false;
-//		if (a.second.type != b.second.type) return a.second.type < b.second.type;
-//		return a.second.index < b.second.index;
-//	}
-//};
-
 using ParsingTable = std::map<std::pair<int, symbol>, std::vector<symbol>>;
 
 inline ParsingTable PARSING_TABLE{};

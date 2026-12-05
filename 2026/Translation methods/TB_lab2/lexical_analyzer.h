@@ -7,6 +7,7 @@
 #include "static_table.h"
 #include "dynamic_table.h"
 #include "grammar.h"
+#include "error_handling.h"
 
 class LexicalAnalyzer {
 private:
@@ -245,7 +246,7 @@ public:
 			}
 			case ERROR:
 			{
-				std::cerr << "Error: " << error_msg << " at position (" << cur_line << ", " << cur_offset << ")\n\n";
+				ErrorReporter::report("Lexer", cur_line, error_msg);
 				current_state = S;
 				break;
 			}
