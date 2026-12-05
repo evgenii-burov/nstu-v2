@@ -138,7 +138,7 @@ private:
 	}
 
 	// ---------- вывод меток и переходов ----------
-	std::string label(int l) { return "m" + std::to_string(l); }
+	std::string label(int l) { return "@m" + std::to_string(l); }
 	void emit_label(int l) { poliz.push_back(label(l) + ":"); }
 	void emit_jump(const char* kind, int l) { poliz.push_back(label(l)); poliz.push_back(kind); }
 
@@ -202,7 +202,7 @@ private:
 
 		if (is_nt(n, "ASSIGNMENT"))                // id = EXPRESSION ;
 		{
-			poliz.push_back(text_of(n->ch[0]->tok));
+			poliz.push_back("&" + text_of(n->ch[0]->tok));
 			gen_expr(child_expr(n));
 			poliz.push_back("=");
 		}
@@ -211,23 +211,23 @@ private:
 			Node* init = child_expr(child_nt(n, "OPTIONAL_INIT"));
 			if (init)
 			{
-				poliz.push_back(text_of(n->ch[1]->tok));
+				poliz.push_back("&" + text_of(n->ch[1]->tok));
 				gen_expr(init);
 				poliz.push_back("=");
 			}
 		}
 		else if (is_nt(n, "CONST_ASSIGNMENT"))     // const int c = EXPRESSION ;
 		{
-			poliz.push_back(text_of(n->ch[2]->tok));
+			poliz.push_back("&" + text_of(n->ch[2]->tok));
 			gen_expr(child_expr(n));
 			poliz.push_back("=");
 		}
 		else if (is_nt(n, "SWITCH"))
 		{
 			int end = label_cnt++;
-			std::string t = "t" + std::to_string(tmp_cnt++);
+			std::string t = "@t" + std::to_string(tmp_cnt++);
+			poliz.push_back("&" + t);
 			gen_expr(child_expr(n));
-			poliz.push_back(t);
 			poliz.push_back("=");
 			gen_cases(child_nt(n, "SWITCH_BODY"), t, end);
 			emit_label(end);
@@ -246,16 +246,6 @@ private:
 	{
 		if (is_nt(n, "CASE") || is_nt(n, "DEFAULT")) { cases.push_back(n); return; }
 		for (auto c : n->ch) collect_cases(c, cases);
-	}
-
-	void print_poliz(std::ofstream &output_stream)
-	{
-		for (const auto& s : poliz)
-		{
-			output_stream << s;
-			bool end_of_line = (s == "УПЛ" || s == "БП" || s == "=" || s.back() == ':');
-			output_stream << (end_of_line ? '\n' : ' ');
-		}
 	}
 
 	void gen_cases(Node* body, const std::string& t, int end)
@@ -385,8 +375,18 @@ public:
 		label_cnt = 0;
 		tmp_cnt = 0;
 		gen(root, -1);
-		std::ofstream output("poliz_out.txt");
-		print_poliz(output);
+		print_poliz();
+	}
+
+	void print_poliz()
+	{
+		std::cout << "\nPOLIZ:\n";
+		for (const auto& s : poliz)
+		{
+			std::cout << s;
+			bool end_of_line = (s == "УПЛ" || s == "БП" || s == "=" || s.back() == ':');
+			std::cout << (end_of_line ? '\n' : ' ');
+		}
 	}
 
 	const std::vector<std::string>& get_poliz() const { return poliz; }

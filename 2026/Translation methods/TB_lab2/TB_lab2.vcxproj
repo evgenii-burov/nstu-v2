@@ -131,6 +131,7 @@
     <ClCompile Include="TB_lab2.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="asm_generator.h" />
     <ClInclude Include="dynamic_table.h" />
     <ClInclude Include="grammar.h" />
     <ClInclude Include="grammar_parser.h" />
