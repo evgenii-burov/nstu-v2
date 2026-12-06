@@ -53,6 +53,11 @@ private:
 			s == "<" || s == "@neg" || s == "=";
 	}
 
+	static bool is_print(const std::string& s)
+	{
+		return s == "print";
+	}
+
 	static bool is_number(const std::string& s)
 	{
 		if (s.empty()) return false;
@@ -166,6 +171,10 @@ private:
 			else if (s[0] == '&')
 			{
 				ins("push offset " + var_name(s.substr(1)));
+			}
+			else if (is_print(s))
+			{
+				// вывод
 			}
 			else
 			{

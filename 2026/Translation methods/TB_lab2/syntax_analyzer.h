@@ -222,6 +222,13 @@ private:
 			gen_expr(child_expr(n));
 			poliz.push_back("=");
 		}
+		//added
+		else if (is_nt(n, "PRINT"))
+		{
+			poliz.push_back("&" + text_of(n->ch[2]->tok));
+			poliz.push_back("print");
+		}
+		//added
 		else if (is_nt(n, "SWITCH"))
 		{
 			int end = label_cnt++;
