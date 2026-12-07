@@ -28,6 +28,7 @@ struct CerrToFile
 struct ErrorReporter
 {
     static inline int count = 0;
+    static inline int error_count = 0;
 
     static void report(
         const char* stage,
@@ -49,6 +50,8 @@ struct ErrorReporter
         }
 
         count++;
+        if (level != ErrorLevel::WARNING)
+            error_count++;
 
         if (level == ErrorLevel::FATAL)
         {

@@ -1,21 +1,23 @@
 int main(){
-	const int CONST_NUM = -22;
-	int a = 213;
-	print(a);
-	print(789);
-	print(CONST_NUM);
-	switch(a){
-	case 0:
-		a = 1;
-		break;
-	case 1:
-		int b = (a == 2) != (a < 5);
-		break;
-	case 2:
-		a = a < 1;
-		break;
-
-	default:
-		break;
-	}
+	int int_case = 2;
+int int_case1 = 2;
+switch (int_case)
+{
+    case 1:
+        int_case = int_case + 10;
+        print(int_case);
+        break;
+    case 2:
+        switch (int_case1) {
+            case 1:
+                int_case1 = int_case1 + 10;
+                print(int_case1);
+                break;
+            case 2:
+                int_case1 = int_case1 + 20;
+                print(int_case1);
+                break;
+        }
+        break;
+}
 }

@@ -54,6 +54,7 @@ struct TranslatorStages
 {
 	static constexpr const char* LEXER = "Lexer";
 	static constexpr const char* PARSER = "Parser";
+	static constexpr const char* SEMANTIC = "Semantic analyzer";
 	static constexpr const char* ASSEMBLY_GEN = "Assembly generator";
 };
 

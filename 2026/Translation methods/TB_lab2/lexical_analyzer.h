@@ -129,7 +129,8 @@ public:
 					error_pos = { cur_line, cur_offset };
 					while (!is_legal_symbol(input_stream.peek()) && !input_stream.eof())
 					{
-						input_stream.get();
+						error_sequence += input_stream.get();
+						cur_offset++;
 					}
 				}
 				break;
@@ -162,6 +163,18 @@ public:
 				if (ch == '0' && std::isdigit(input_stream.peek())) {
 					current_state = ERROR;
 					error_sequence = ch;
+					while (std::isdigit(input_stream.peek())) {
+						ch = input_stream.get();
+						cur_offset++;
+						error_sequence += ch;
+					}
+					while (is_id_character(input_stream.peek())) {
+						ch = input_stream.get();
+						cur_offset++;
+						error_sequence += ch;
+					}
+					error_msg = "Invalid integer literal";
+					error_pos = { cur_line, cur_offset - (int)error_sequence.size() + 1 };
 					break;
 				}
 				std::string number(1, ch);
@@ -203,12 +216,14 @@ public:
 				}
 				if (std::islower(input_stream.peek())) {
 					current_state = ERROR;
-					error_sequence = ch;
+					error_sequence = const_str;
 					error_msg = "Const identifier must consist of uppercase letters and \'_\' ";
-					error_pos = { cur_line, cur_offset - 1 };
-					while (std::islower(input_stream.peek())) {
-						input_stream.get();
+					while (is_id_character(input_stream.peek())) {
+						ch = input_stream.get();
+						cur_offset++;
+						error_sequence += ch;
 					}
+					error_pos = { cur_line, cur_offset - (int)error_sequence.size() + 1 };
 					break;
 				}
 
@@ -240,7 +255,8 @@ public:
 				if(operator_index == -1) {
 					current_state = ERROR;
 					error_msg = "Unknown operator";
-					error_pos = { cur_line, cur_offset - operator_str.size() };
+					error_sequence = operator_str;
+					error_pos = { cur_line, cur_offset - (int)operator_str.size() + 1 };
 					break;
 				}
 				else
@@ -252,7 +268,8 @@ public:
 			}
 			case ERROR:
 			{
-				ErrorReporter::report(TranslatorStages::LEXER, cur_line, error_msg, ErrorLevel::FATAL);
+				ErrorReporter::report(TranslatorStages::LEXER, error_pos.first,
+					error_msg + ": '" + error_sequence + "'", ErrorLevel::ERROR);
 				current_state = S;
 				break;
 			}

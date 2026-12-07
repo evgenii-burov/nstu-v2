@@ -25,6 +25,8 @@ int main()
 		
 		SyntaxAnalyzer s(static_table, dynamic_table, PARSING_TABLE);
 		s.parse(FileNames::TOKENS_OUTPUT);
+		if (ErrorReporter::error_count > 0)
+			throw std::runtime_error("Translation stopped because errors were found");
 
 		AsmGenerator gen(FileNames::POLIZ_OUTPUT);
 		gen.generate(FileNames::ASSEMBLY_OUTPUT);

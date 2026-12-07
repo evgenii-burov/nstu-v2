@@ -1,26 +1,30 @@
 
 POLIZ:
-&CONST_NUM 22 @neg =
-&a 213 =
-a print
-789 print
-CONST_NUM print
-&@t0 a =
-@t0 0 == @m1 @JZ
-&a 1 =
+&int_case 2 =
+&int_case1 2 =
+&@t0 int_case =
+@t0 1 == @m1 @JZ
+&int_case int_case 10 + =
+int_case print
 @m0 @JMP
 @m2 @JMP
 @m1:
-@t0 1 == @m3 @JZ
+@t0 2 == @m3 @JZ
 @m2:
-&b a 2 == a 5 < != =
-@m0 @JMP
+&@t1 int_case1 =
+@t1 1 == @m5 @JZ
+&int_case1 int_case1 10 + =
+int_case1 print
 @m4 @JMP
-@m3:
-@t0 2 == @m5 @JZ
-@m4:
-&a a 1 < =
-@m0 @JMP
+@m6 @JMP
 @m5:
+@t1 2 == @m7 @JZ
+@m6:
+&int_case1 int_case1 20 + =
+int_case1 print
+@m4 @JMP
+@m7:
+@m4:
 @m0 @JMP
+@m3:
 @m0:
