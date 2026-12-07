@@ -11,9 +11,9 @@
 
 class LexicalAnalyzer {
 private:
-	StaticTable static_table;
+	StaticTable &static_table;
 
-	DynamicTable dynamic_table;
+	DynamicTable &dynamic_table;
 
 	std::vector<symbol> tokens;
 
@@ -60,9 +60,9 @@ private:
 	}
 
 public:
-	LexicalAnalyzer()
-		: static_table("static_characters.txt"),
-		dynamic_table(),
+	LexicalAnalyzer(StaticTable& s, DynamicTable& d)
+		: static_table(s),
+		dynamic_table(d),
 		tokens({})
 	{};
 

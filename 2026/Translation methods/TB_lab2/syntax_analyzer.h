@@ -312,8 +312,8 @@ private:
 
 public:
 
-	SyntaxAnalyzer()
-		: static_table(STATIC_TABLE), parsing_table(PARSING_TABLE), dynamic_table("dynamic_table.txt")
+	SyntaxAnalyzer(StaticTable &STATIC_TABLE, DynamicTable &DYNAMIC_TABLE, ParsingTable &PARSING_TABLE)
+		: static_table(STATIC_TABLE), dynamic_table(DYNAMIC_TABLE), parsing_table(PARSING_TABLE)
 	{}
 
 	void parse(std::string file_name)

@@ -155,8 +155,8 @@ private:
 					action += input_character;
 				}
 
-				int terminal_index = ACTIONS.find(action);
-				symbol s = { ACTIONS.at(terminal_index).first, terminal_index };
+				int terminal_index = static_table.find(action);
+				symbol s = { static_table.at(terminal_index).first, terminal_index };
 				rule.push_back(s);
 				current_state = STATE_S;
 				break;
@@ -502,7 +502,7 @@ private:
 	};
 public:
 
-	GrammarParser() : static_table(STATIC_TABLE), parsing_table(PARSING_TABLE)
+	GrammarParser(StaticTable &STATIC_TABLE, ParsingTable &PARSING_TABLE) : static_table(STATIC_TABLE), parsing_table(PARSING_TABLE)
 	{
 		parse("grammar_for_parsing.txt");
 		//parse("grammar_with_actions.txt");

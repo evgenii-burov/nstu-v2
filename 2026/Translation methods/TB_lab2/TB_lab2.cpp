@@ -10,22 +10,23 @@ int main()
 	try
 	{ 
 		CerrToFile errors(ERROR_FILE);
-		LexicalAnalyzer lx;
+		LexicalAnalyzer lx(static_table, dynamic_table);
 		lx.tokenize(FileNames::C_PROGRAM_FILE_NAME);
 
-		GrammarParser gp;
+		GrammarParser gp(static_table, PARSING_TABLE);
 
 		gp.print_nullable();
 		gp.print_first();
 		gp.print_follow();
 		gp.print_parsing_table();
 
-		DynamicTable dt;
-		dt.read_from_file("dynamic_table.txt");
-		dt.output_table(std::cout);
-		std::cout << "\n";
+		dynamic_table.output_table(std::cout);
+		//DynamicTable dt;
+		//dt.read_from_file("dynamic_table.txt");
+		//dt.output_table(std::cout);
+		//std::cout << "\n";
 
-		SyntaxAnalyzer s;
+		SyntaxAnalyzer s(static_table, dynamic_table, PARSING_TABLE);
 		s.parse("tokens.txt");
 
 		AsmGenerator::write("program.asm", s.get_poliz());

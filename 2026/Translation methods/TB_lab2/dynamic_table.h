@@ -81,3 +81,5 @@ public:
 			table.push_back(lexeme{ undash(name), undash(var_type), std::stoi(symbol_type), undash(value) });
 	}
 };
+
+DynamicTable dynamic_table;

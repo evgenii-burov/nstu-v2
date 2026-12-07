@@ -17,13 +17,6 @@ enum symbol_type {
 	ACTION
 };
 
-enum action_id {
-	A_DECLARE, A_INIT_ADDR, A_PUSH_ADDR, A_PUSH_VAR, A_PUSH_CONST,
-	A_EXPR_OPEN, A_OP, A_NEG, A_EXPR_CLOSE, A_ASSIGN,
-	A_CONST_BEGIN, A_CONST_END, A_DECL_CONST, A_SET_CONST,
-	A_SW_BEGIN, A_CASE_TEST, A_DEFAULT, A_BRK, A_SW_END
-};
-
 // specifies any grammar symbol,
 // for some symbols like expr operator, due to the specifics of the grammar,
 // only the type matters
@@ -67,4 +60,5 @@ struct TranslatorStages
 struct FileNames
 {
 	static constexpr const char* C_PROGRAM_FILE_NAME = "c_program.txt";
+	static constexpr const char* STATIC_TABLE_INIT = "static_characters.txt";
 };
