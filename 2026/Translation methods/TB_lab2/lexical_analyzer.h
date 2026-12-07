@@ -15,7 +15,8 @@ private:
 
 	DynamicTable &dynamic_table;
 
-	std::vector<symbol> tokens;
+	// symbol, line
+	std::vector<std::pair<symbol, int>> tokens;
 
 	enum states { S, ID, NUMBER, CONST, DELIMITER, OPERATOR, ERROR };
 
@@ -147,10 +148,10 @@ public:
 				int identifier_index = static_table.find(identifier);
 				if (identifier_index == -1) {
 					identifier_index = dynamic_table.insert(identifier, "int", symbol_type::ID, "-");
-					tokens.push_back(symbol{ symbol_type::ID, identifier_index });
+					tokens.push_back({ { symbol_type::ID, identifier_index }, cur_line });
 				}
 				else {
-					tokens.push_back(symbol{ symbol_type::KEYWORD, identifier_index });
+					tokens.push_back({ { symbol_type::KEYWORD, identifier_index }, cur_line });
 				}
 
 				current_state = S;
@@ -186,7 +187,7 @@ public:
 
 				//process number
 				int number_index = dynamic_table.insert(number, "int", symbol_type::INT_LITERAL, number);
-				tokens.push_back(symbol{ symbol_type::INT_LITERAL, number_index});
+				tokens.push_back({ { symbol_type::INT_LITERAL, number_index }, cur_line });
 
 				current_state = S;
 				break;
@@ -213,7 +214,7 @@ public:
 
 				//process const
 				int const_index = dynamic_table.insert(const_str, "int", symbol_type::CONST_ID, "-");
-				tokens.push_back(symbol{ symbol_type::CONST_ID, const_index });
+				tokens.push_back({ { symbol_type::CONST_ID, const_index }, cur_line });
 
 				current_state = S;
 				break;
@@ -222,7 +223,7 @@ public:
 			{
 				//process delimiter
 				int delimiter_index = static_table.find(std::string(1, ch));
-				tokens.push_back({ symbol_type::DELIMITER, delimiter_index });
+				tokens.push_back({ { symbol_type::DELIMITER, delimiter_index }, cur_line });
 
 				current_state = S;
 				break;
@@ -244,7 +245,7 @@ public:
 				}
 				else
 				{
-					tokens.push_back(symbol{ static_table.at(operator_index).first, operator_index});
+					tokens.push_back({ { static_table.at(operator_index).first, operator_index }, cur_line });
 				}
 				current_state = S;
 				break;
@@ -257,7 +258,7 @@ public:
 			}
 			}
 		}
-		input_stream.close(); //finished tokenizing
+		input_stream.close();
 
 		std::ofstream output_stream(FileNames::DYNAMIC_TABLE_OUTPUT);
 		dynamic_table.output_table(output_stream);
@@ -265,7 +266,7 @@ public:
 
 		output_stream.open(FileNames::TOKENS_OUTPUT);
 		for (const auto token : tokens) {
-			output_stream << token.type << '\t' << token.index << '\n';
+			output_stream << token.first.type << '\t' << token.first.index << '\t' << token.second << '\n';
 		}
 		output_stream.close();
 

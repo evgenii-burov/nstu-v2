@@ -320,17 +320,18 @@ public:
 	{
 		std::ifstream input_stream(file_name);
 
-		std::queue<symbol> tokens;
+		std::queue<std::pair<symbol, int>> tokens;
 
 		int token_index = 0;
 		int token_type = 0;
+		int line_number = 0;
 
-		while (input_stream >> token_type >> token_index)
+		while (input_stream >> token_type >> token_index >> line_number)
 		{
-			tokens.push({ token_type, token_index });
+			tokens.push({ { token_type, token_index }, line_number });
 			std::cout << "token:" << readable({ token_type, token_index }) << '\n';
 		}
-		tokens.push(symbol{ symbol_type::ENDOFFILE, -1 });
+		tokens.push({ { symbol_type::ENDOFFILE, -1 }, line_number + 1 });
 
 		// стек хранит символ и соответствующий ему узел дерева
 		std::stack<std::pair<symbol, Node*>> parse_stack;
@@ -348,14 +349,14 @@ public:
 			Node* node = parse_stack.top().second;
 
 			std::cout << count << " stack:\t" << readable(top) << '\t';
-			std::cout << "token:" << readable(tokens.front()) << '\n';
+			std::cout << "token:" << readable(tokens.front().first) << '\n';
 
 			// терминал
 			if (top.type != symbol_type::NONTERMINAL)
 			{
-				if (compare_symbols(top, tokens.front()))
+				if (compare_symbols(top, tokens.front().first))
 				{
-					node->tok = tokens.front();
+					node->tok = tokens.front().first;
 					parse_stack.pop();
 					tokens.pop();
 				}
@@ -368,11 +369,11 @@ public:
 			}
 
 			// нетерминал
-			const std::vector<symbol>* rule_ptr = find_rule(top.index, tokens.front());
+			const std::vector<symbol>* rule_ptr = find_rule(top.index, tokens.front().first);
 			if (rule_ptr == nullptr)
 			{
 				std::cerr << "No usable rule for " << readable(top)
-					<< " and token " << readable(tokens.front()) << '\n';
+					<< " and token " << readable(tokens.front().first) << '\n';
 				exit(1);
 			}
 
@@ -388,7 +389,7 @@ public:
 				parse_stack.push({ node->ch[i]->sym, node->ch[i] });
 		}
 
-		if (tokens.front().type != symbol_type::ENDOFFILE)
+		if (tokens.front().first.type != symbol_type::ENDOFFILE)
 		{
 			std::cerr << "Unexpected tokens after end of program\n";
 			exit(1);
