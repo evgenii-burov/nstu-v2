@@ -14,7 +14,7 @@ LOOP_BLOCK := DECLARATION LOOP_BLOCK
 	| 'break' ';' LOOP_BLOCK
 	| 'eps'|;
 
-DECLARATION := 'int' id OPTIONAL_INIT ';'|;
+DECLARATION := 'int' id OPTIONAL_INIT ';' #declare|;
 OPTIONAL_INIT := '=' EXPRESSION | 'eps'|;
 ASSIGNMENT := id '=' EXPRESSION ';'|;
 CONST_ASSIGNMENT := 'const' 'int' const_id '=' EXPRESSION ';'|;

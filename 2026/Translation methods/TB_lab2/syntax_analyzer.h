@@ -352,7 +352,7 @@ public:
 			std::cout << "token:" << readable(tokens.front().first) << '\n';
 
 			// терминал
-			if (top.type != symbol_type::NONTERMINAL)
+			if (top.type != symbol_type::NONTERMINAL && top.type != symbol_type::ACTION)
 			{
 				if (compare_symbols(top, tokens.front().first))
 				{
@@ -367,26 +367,33 @@ public:
 				}
 				continue;
 			}
-
-			// нетерминал
-			const std::vector<symbol>* rule_ptr = find_rule(top.index, tokens.front().first);
-			if (rule_ptr == nullptr)
+			else if (top.type != symbol_type::ACTION)
 			{
-				std::cerr << "No usable rule for " << readable(top)
-					<< " and token " << readable(tokens.front().first) << '\n';
-				exit(1);
+				// нетерминал
+				const std::vector<symbol>* rule_ptr = find_rule(top.index, tokens.front().first);
+				if (rule_ptr == nullptr)
+				{
+					std::cerr << "No usable rule for " << readable(top)
+						<< " and token " << readable(tokens.front().first) << '\n';
+					exit(1);
+				}
+
+				parse_stack.pop();
+				const std::vector<symbol>& rule = *rule_ptr;
+
+				if (compare_symbols(rule[0], symbol{ symbol_type::EPSILON, NONSPECIFIC_INDEX }))
+					continue;                          // у узла нет детей
+
+				for (const auto& s : rule)
+					node->ch.push_back(make_node(s));
+				for (int i = (int)node->ch.size() - 1; i >= 0; i--)
+					parse_stack.push({ node->ch[i]->sym, node->ch[i] });
 			}
-
-			parse_stack.pop();
-			const std::vector<symbol>& rule = *rule_ptr;
-
-			if (compare_symbols(rule[0], symbol{ symbol_type::EPSILON, NONSPECIFIC_INDEX }))
-				continue;                          // у узла нет детей
-
-			for (const auto& s : rule)
-				node->ch.push_back(make_node(s));
-			for (int i = (int)node->ch.size() - 1; i >= 0; i--)
-				parse_stack.push({ node->ch[i]->sym, node->ch[i] });
+			else
+			{
+				// action: просто удалить из стека, не добавляя в дерево
+				parse_stack.pop();
+			}
 		}
 
 		if (tokens.front().first.type != symbol_type::ENDOFFILE)
