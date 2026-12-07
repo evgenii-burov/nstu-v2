@@ -534,7 +534,8 @@ public:
 			{
 				std::cout << readable(symbol) << "\t";
 			}
-			std::cout << "|" << bucket.second.size() << '\n';
+			//std::cout << "|" << bucket.second.size() << '\n';
+			std::cout << '\n';
 		}
 		std::cout << '\n';
 	}
@@ -550,7 +551,8 @@ public:
 			{
 				std::cout << readable(symbol) << "\t";
 			}
-			std::cout << "|" << bucket.second.size() << '\n';
+			//std::cout << "|" << bucket.second.size() << '\n';
+			std::cout << '\n';
 		}
 		std::cout << '\n';
 	}
