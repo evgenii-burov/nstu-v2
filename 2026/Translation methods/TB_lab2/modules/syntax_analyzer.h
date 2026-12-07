@@ -146,8 +146,7 @@ private:
 		if (!declared.insert(name).second)
 		{
 			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
-				std::string("Повторное объявление ") +
-				(is_constant ? "константы '" : "переменной '") + name + "'");
+				(is_constant ? "Constant '" : "Variable '") + name + "'" + " is already declared");
 			semantic_errors++;
 		}
 	}
@@ -159,7 +158,7 @@ private:
 		if (declared.count(name) == 0)
 		{
 			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
-			"Использование необъявленной переменной '" + name + "'");
+			"Variable '" + name + "' is not declared");
 			semantic_errors++;
 		}
 	}
@@ -172,15 +171,15 @@ private:
 		if (declared.count(name) == 0)
 		{
 			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
-				std::string("Использование необъявленной ") +
-				(is_constant ? "константы '" : "переменной '") + name + "'");
+				std::string("Usage of undeclared ") +
+				(is_constant ? "constant '" : "variable '") + name + "'");
 			semantic_errors++;
 		}
 		else if (initialized.count(name) == 0)
 		{
 			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
-				std::string("Использование неинициализированной ") +
-				(is_constant ? "константы '" : "переменной '") + name + "'");
+				std::string("Usage of uninitialized ") +
+				(is_constant ? "constant '" : "variable '") + name + "'");
 			semantic_errors++;
 		}
 	}
@@ -574,13 +573,13 @@ public:
 		tmp_cnt = 0;
 		gen(root, -1);
 		std::ofstream output_stream(FileNames::POLIZ_OUTPUT);
+		std::cout << "\nPOLIZ:\n";
 		print_poliz(std::cout);
 		print_poliz(output_stream);
 	}
 
 	void print_poliz(std::ostream &output_stream)
 	{
-		output_stream << "\nPOLIZ:\n";
 		for (const auto& s : poliz)
 		{
 			output_stream << s;

@@ -1,23 +1,15 @@
 int main(){
-	int int_case = 2 + int_case;
-int int_case1 = 2;
-switch (int_case)
-{
-    case 1:
-        int_case = int_case + 10;
-        print(int_case);
-        break;
-    case 2:
-        switch (int_case1) {
-            case 1:
-                int_case1 = int_case1 + 10;
-                print(int_case1);
-                break;
-            case 2:
-                int_case1 = int_case1 + 20;
-                print(int_case1);
-                break;
-        }
-        break;
-}
+	int a = 2;
+	switch(a)
+	{
+	case 1:
+		print(a);
+		break;
+	case 2:
+		a = a+3;
+		print(a);
+	default:
+		a=a*9;
+		print(a);
+	}
 }
