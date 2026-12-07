@@ -24,25 +24,25 @@
 class AsmGenerator
 {
 public:
-	static std::string generate(const std::vector<std::string>& poliz)
+	AsmGenerator(std::string file_name)
 	{
-		AsmGenerator g(poliz);
-		return g.run();
-	}
+		std::ifstream input_stream(file_name);
+		std::string s;
+		while (input_stream >> s)
+			poliz.push_back(s);
+	};
 
-	static void write(const std::string& file_name, const std::vector<std::string>& poliz)
+	void generate(std::string file_name)
 	{
 		std::ofstream out(file_name);
-		out << generate(poliz);
+		out << run();
 	}
 
 private:
-	const std::vector<std::string>& poliz;
+	std::vector<std::string> poliz;
 	std::vector<std::string> vars;             // имена для секции .data, в порядке появления
 	std::set<std::string> seen;
 	std::ostringstream code;
-
-	explicit AsmGenerator(const std::vector<std::string>& p) : poliz(p) {}
 
 	// ---------- классификация токенов ----------
 	static bool is_jump(const std::string& s) { return s == "@JMP" || s == "@JZ"; }

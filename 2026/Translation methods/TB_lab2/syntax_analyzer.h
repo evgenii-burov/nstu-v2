@@ -399,7 +399,7 @@ public:
 		label_cnt = 0;
 		tmp_cnt = 0;
 		gen(root, -1);
-		std::ofstream output_stream("poliz.txt");
+		std::ofstream output_stream(FileNames::POLIZ_OUTPUT);
 		print_poliz(std::cout);
 		print_poliz(output_stream);
 	}

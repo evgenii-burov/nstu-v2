@@ -14,6 +14,7 @@ v_b dd 0
 
 .code
 main proc
+LLIZ:
 	push offset v_CONST_NUM
 	push 22
 	pop eax

@@ -504,8 +504,7 @@ public:
 
 	GrammarParser(StaticTable &STATIC_TABLE, ParsingTable &PARSING_TABLE) : static_table(STATIC_TABLE), parsing_table(PARSING_TABLE)
 	{
-		parse("grammar_for_parsing.txt");
-		//parse("grammar_with_actions.txt");
+		parse(FileNames::GRAMMAR_FILE);
 		build_nullable();
 		build_first();
 		build_follow();

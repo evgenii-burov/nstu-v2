@@ -259,11 +259,11 @@ public:
 		}
 		input_stream.close(); //finished tokenizing
 
-		std::ofstream output_stream("dynamic_table.txt");
+		std::ofstream output_stream(FileNames::DYNAMIC_TABLE_OUTPUT);
 		dynamic_table.output_table(output_stream);
 		output_stream.close();
 
-		output_stream.open("tokens.txt");
+		output_stream.open(FileNames::TOKENS_OUTPUT);
 		for (const auto token : tokens) {
 			output_stream << token.type << '\t' << token.index << '\n';
 		}

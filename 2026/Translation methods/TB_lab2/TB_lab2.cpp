@@ -1,5 +1,4 @@
-﻿#include <clocale>
-#include "lexical_analyzer.h"
+﻿#include "lexical_analyzer.h"
 #include "grammar_parser.h"
 #include "syntax_analyzer.h"
 #include "asm_generator.h"
@@ -11,7 +10,7 @@ int main()
 	{ 
 		CerrToFile errors(ERROR_FILE);
 		LexicalAnalyzer lx(static_table, dynamic_table);
-		lx.tokenize(FileNames::C_PROGRAM_FILE_NAME);
+		lx.tokenize(FileNames::C_PROGRAM_FILE);
 
 		GrammarParser gp(static_table, PARSING_TABLE);
 
@@ -20,16 +19,15 @@ int main()
 		gp.print_follow();
 		gp.print_parsing_table();
 
+		dynamic_table.read_from_file(FileNames::DYNAMIC_TABLE_OUTPUT);
 		dynamic_table.output_table(std::cout);
-		//DynamicTable dt;
-		//dt.read_from_file("dynamic_table.txt");
-		//dt.output_table(std::cout);
-		//std::cout << "\n";
-
+		std::cout << "\n";
+		
 		SyntaxAnalyzer s(static_table, dynamic_table, PARSING_TABLE);
-		s.parse("tokens.txt");
+		s.parse(FileNames::TOKENS_OUTPUT);
 
-		AsmGenerator::write("program.asm", s.get_poliz());
+		AsmGenerator gen(FileNames::POLIZ_OUTPUT);
+		gen.generate(FileNames::ASSEMBLY_OUTPUT);
 	}
 
 	catch (const std::exception& e)
