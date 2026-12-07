@@ -8,41 +8,28 @@
 #include <cstdlib>
 #include <cctype>
 
-// Перевод ПОЛИЗ -> MASM (ml.exe), x86 32 бита, Windows.
-//
-// Формат ПОЛИЗ (его выдаёт SyntaxAnalyzer):
-//   имя          значение переменной / константы      -> push dword ptr [v_имя]
-//   123          целый литерал                        -> push 123
-//   &имя         адрес переменной                     -> push offset v_имя
-//   + - * == != < neg =                               -> см. gen_op
-//   @mN:         метка                                -> LN:
-//   @mN БП       безусловный переход                  -> jmp LN
-//   @mN УПЛ      переход, если на стеке 0 (ложь)      -> pop, test, jz LN
-//   @tN          временная переменная switch          -> tmpN
-//
-// Операция '=' ожидает на стеке: [адрес, значение] (значение сверху).
 class AsmGenerator
 {
 public:
-	static std::string generate(const std::vector<std::string>& poliz)
+	AsmGenerator(std::string file_name)
 	{
-		AsmGenerator g(poliz);
-		return g.run();
-	}
+		std::ifstream input_stream(file_name);
+		std::string s;
+		while (input_stream >> s)
+			poliz.push_back(s);
+	};
 
-	static void write(const std::string& file_name, const std::vector<std::string>& poliz)
+	void generate(std::string file_name)
 	{
 		std::ofstream out(file_name);
-		out << generate(poliz);
+		out << run();
 	}
 
 private:
-	const std::vector<std::string>& poliz;
+	std::vector<std::string> poliz;
 	std::vector<std::string> vars;             // имена для секции .data, в порядке появления
 	std::set<std::string> seen;
 	std::ostringstream code;
-
-	explicit AsmGenerator(const std::vector<std::string>& p) : poliz(p) {}
 
 	// ---------- классификация токенов ----------
 	static bool is_jump(const std::string& s) { return s == "@JMP" || s == "@JZ"; }
@@ -88,7 +75,7 @@ private:
 	{
 		for (std::string s : poliz)
 		{
-			if (is_jump(s) || is_op(s) || is_number(s) || is_label_def(s) || is_label_ref(s))
+			if (is_jump(s) || is_op(s) || is_number(s) || is_label_def(s) || is_label_ref(s) || is_print(s))
 				continue;
 			if (s[0] == '&') s = s.substr(1);
 			if (seen.insert(s).second) vars.push_back(s);
@@ -174,7 +161,11 @@ private:
 			}
 			else if (is_print(s))
 			{
-				// вывод
+				ins("pop eax");
+				ins("push eax");
+				ins("push offset fmt_int");
+				ins("call printf");
+				ins("add esp, 8");
 			}
 			else
 			{
@@ -184,18 +175,21 @@ private:
 
 		std::ostringstream out;
 		out << ".386\n";
-		out << ".model flat, stdcall\n";
-		out << "option casemap:none\n\n";
+		out << ".model flat, stdcall\n\n";
+		out << "includelib legacy_stdio_definitions.lib\n\n";
+		out << "extern printf: proc\n";
 		out << "ExitProcess PROTO :DWORD\n";
-		out << "includelib kernel32.lib\n\n";
 		out << ".data\n";
+		out << "fmt_int db \"%d\", 10, 0\n";
+
 		for (const auto& v : vars)
 			out << var_name(v) << " dd 0\n";
 		out << "\n.code\n";
-		out << "start:\n";
+		out << "main proc\n";
 		out << code.str();
 		out << "\tpush 0\n\tcall ExitProcess\n";   // после последней метки обязательно есть инструкция
-		out << "end start\n";
+		out << "main endp\n";
+		out << "end main\n";
 		return out.str();
 	}
 };

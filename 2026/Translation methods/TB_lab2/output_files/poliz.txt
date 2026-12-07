@@ -1,0 +1,15 @@
+&a 2 =
+&@t0 a =
+@t0 1 == @m1 @JZ
+a print
+@m0 @JMP
+@m2 @JMP
+@m1:
+@t0 2 == @m3 @JZ
+@m2:
+&a a 3 + =
+a print
+@m3:
+&a a 9 * =
+a print
+@m0:

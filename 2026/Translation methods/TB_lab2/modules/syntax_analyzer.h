@@ -6,9 +6,10 @@
 #include <queue>
 #include <memory>
 #include <string>
-#include <cstdlib>
-#include "grammar.h"
-#include "dynamic_table.h"
+#include <set>
+#include "modules/grammar.h"
+#include "modules/dynamic_table.h"
+#include "modules/error_handling.h"
 
 bool compare_symbols(symbol s1, symbol s2)
 {
@@ -24,6 +25,7 @@ struct Node
 {
 	symbol sym;                 // нетерминал или терминал
 	symbol tok{};               // для терминала: принятый токен
+	int line = 0;
 	std::vector<Node*> ch;
 };
 
@@ -32,7 +34,7 @@ class SyntaxAnalyzer
 private:
 	const StaticTable& static_table;
 	const ParsingTable& parsing_table;
-	const DynamicTable dynamic_table;          // хранится по значению (раньше была ссылка на временный объект)
+	const DynamicTable& dynamic_table;
 
 	std::vector<std::unique_ptr<Node>> pool;   // владеет всеми узлами
 	Node* root = nullptr;
@@ -137,6 +139,145 @@ private:
 		for (auto c : n->ch) leaves(c, v);
 	}
 
+	void declare_identifier(Node* identifier, bool is_constant,
+		std::set<std::string>& declared, int& semantic_errors)
+	{
+		const std::string name = text_of(identifier->tok);
+		if (!declared.insert(name).second)
+		{
+			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
+				(is_constant ? "Constant '" : "Variable '") + name + "'" + " is already declared");
+			semantic_errors++;
+		}
+	}
+
+	void check_identifier_write(Node* identifier, const std::set<std::string>& declared,
+		int& semantic_errors)
+	{
+		const std::string name = text_of(identifier->tok);
+		if (declared.count(name) == 0)
+		{
+			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
+			"Variable '" + name + "' is not declared");
+			semantic_errors++;
+		}
+	}
+
+	void check_identifier_use(Node* identifier, const std::set<std::string>& declared,
+		const std::set<std::string>& initialized, int& semantic_errors)
+	{
+		const std::string name = text_of(identifier->tok);
+		const bool is_constant = identifier->tok.type == symbol_type::CONST_ID;
+		if (declared.count(name) == 0)
+		{
+			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
+				std::string("Usage of undeclared ") +
+				(is_constant ? "constant '" : "variable '") + name + "'");
+			semantic_errors++;
+		}
+		else if (initialized.count(name) == 0)
+		{
+			ErrorReporter::report(TranslatorStages::SEMANTIC, identifier->line,
+				std::string("Usage of uninitialized ") +
+				(is_constant ? "constant '" : "variable '") + name + "'");
+			semantic_errors++;
+		}
+	}
+
+	void check_semantics(Node* node, std::set<std::string>& declared,
+		std::set<std::string>& initialized, int& semantic_errors)
+	{
+		if (!node)
+			return;
+
+		if (is_nt(node, "DECLARATION"))
+		{
+			Node* identifier = node->ch[1];
+			declare_identifier(identifier, false, declared, semantic_errors);
+			Node* initializer = child_expr(child_nt(node, "OPTIONAL_INIT"));
+			for (size_t i = 0; i < node->ch.size(); ++i)
+				if (i != 1)
+					check_semantics(node->ch[i], declared, initialized, semantic_errors);
+			if (initializer)
+				initialized.insert(text_of(identifier->tok));
+			return;
+		}
+
+		if (is_nt(node, "CONST_ASSIGNMENT"))
+		{
+			Node* identifier = node->ch[2];
+			declare_identifier(identifier, true, declared, semantic_errors);
+			for (size_t i = 0; i < node->ch.size(); ++i)
+				if (i != 2)
+					check_semantics(node->ch[i], declared, initialized, semantic_errors);
+			initialized.insert(text_of(identifier->tok));
+			return;
+		}
+
+		if (is_nt(node, "ASSIGNMENT"))
+		{
+			Node* identifier = node->ch[0];
+			check_identifier_write(identifier, declared, semantic_errors);
+			check_semantics(child_expr(node), declared, initialized, semantic_errors);
+			if (declared.count(text_of(identifier->tok)) != 0)
+				initialized.insert(text_of(identifier->tok));
+			return;
+		}
+
+		if (is_nt(node, "SWITCH"))
+		{
+			check_semantics(child_expr(node), declared, initialized, semantic_errors);
+			const std::set<std::string> initialized_before_switch = initialized;
+			std::vector<Node*> cases;
+			collect_cases(child_nt(node, "SWITCH_BODY"), cases);
+			for (Node* case_node : cases)
+			{
+				std::set<std::string> branch_initialized = initialized_before_switch;
+				check_semantics(child_nt(case_node, "CONST_EXPRESSION"), declared,
+					branch_initialized, semantic_errors);
+				check_semantics(child_nt(case_node, "LOOP_BLOCK"), declared,
+					branch_initialized, semantic_errors);
+			}
+			initialized = initialized_before_switch;
+			return;
+		}
+
+		if (node->ch.empty() &&
+			(node->sym.type == symbol_type::ID || node->sym.type == symbol_type::CONST_ID))
+		{
+			check_identifier_use(node, declared, initialized, semantic_errors);
+			return;
+		}
+
+		for (Node* child : node->ch)
+			check_semantics(child, declared, initialized, semantic_errors);
+	}
+
+	bool is_statement_list(const symbol& sym)
+	{
+		return sym.type == symbol_type::NONTERMINAL &&
+			(sym.index == NT("BLOCK") || sym.index == NT("LOOP_BLOCK"));
+	}
+
+	bool recover_after_statement(
+		std::queue<std::pair<symbol, int>>& tokens,
+		std::stack<std::pair<symbol, Node*>>& parse_stack)
+	{
+		while (!tokens.empty() && tokens.front().first.type != symbol_type::ENDOFFILE)
+		{
+			if (tokens.front().first.type == symbol_type::DELIMITER &&
+				text_of(tokens.front().first) == ";")
+			{
+				tokens.pop();
+				while (!parse_stack.empty() && !is_statement_list(parse_stack.top().first))
+					parse_stack.pop();
+				return !parse_stack.empty();
+			}
+			tokens.pop();
+		}
+		return false;
+	}
+
 	// ---------- вывод меток и переходов ----------
 	std::string label(int l) { return "@m" + std::to_string(l); }
 	void emit_label(int l) { poliz.push_back(label(l) + ":"); }
@@ -222,13 +363,28 @@ private:
 			gen_expr(child_expr(n));
 			poliz.push_back("=");
 		}
-		//added
 		else if (is_nt(n, "PRINT"))
 		{
-			poliz.push_back("&" + text_of(n->ch[2]->tok));
+			Node* operand = child_nt(n, "OPERAND");
+
+			if (!operand)
+			{
+				ErrorReporter::report(TranslatorStages::PARSER, n->ch[0]->line,
+					"POLIZ error: PRINT without OPERAND", ErrorLevel::FATAL);
+			}
+
+			std::vector<Node*> lv;
+			leaves(operand, lv);
+
+			if (lv.size() != 1)
+			{
+				ErrorReporter::report(TranslatorStages::PARSER, n->ch[0]->line,
+					"POLIZ error: invalid PRINT operand", ErrorLevel::FATAL);
+			}
+
+			poliz.push_back(text_of(lv[0]->tok));
 			poliz.push_back("print");
 		}
-		//added
 		else if (is_nt(n, "SWITCH"))
 		{
 			int end = label_cnt++;
@@ -295,25 +451,29 @@ private:
 
 public:
 
-	SyntaxAnalyzer()
-		: static_table(STATIC_TABLE), parsing_table(PARSING_TABLE), dynamic_table("dynamic_table.txt")
+	SyntaxAnalyzer(StaticTable &STATIC_TABLE, DynamicTable &DYNAMIC_TABLE, ParsingTable &PARSING_TABLE)
+		: static_table(STATIC_TABLE), dynamic_table(DYNAMIC_TABLE), parsing_table(PARSING_TABLE)
 	{}
 
 	void parse(std::string file_name)
 	{
 		std::ifstream input_stream(file_name);
+		if (!input_stream)
+			ErrorReporter::report(TranslatorStages::PARSER, 0,
+				"Error opening token file", ErrorLevel::FATAL);
 
-		std::queue<symbol> tokens;
+		std::queue<std::pair<symbol, int>> tokens;
 
 		int token_index = 0;
 		int token_type = 0;
+		int line_number = 0;
 
-		while (input_stream >> token_type >> token_index)
+		while (input_stream >> token_type >> token_index >> line_number)
 		{
-			tokens.push({ token_type, token_index });
+			tokens.push({ { token_type, token_index }, line_number });
 			std::cout << "token:" << readable({ token_type, token_index }) << '\n';
 		}
-		tokens.push(symbol{ symbol_type::ENDOFFILE, -1 });
+		tokens.push({ { symbol_type::ENDOFFILE, -1 }, line_number + 1 });
 
 		// стек хранит символ и соответствующий ему узел дерева
 		std::stack<std::pair<symbol, Node*>> parse_stack;
@@ -323,76 +483,108 @@ public:
 		parse_stack.push({ root->sym, root });
 
 		int count = 0;
+		int syntax_errors = 0;
 
-		while (!compare_symbols(parse_stack.top().first, symbol{ ENDOFFILE, -1 }))
+		while (!parse_stack.empty() &&
+			!compare_symbols(parse_stack.top().first, symbol{ ENDOFFILE, -1 }))
 		{
 			count++;
 			symbol top = parse_stack.top().first;
 			Node* node = parse_stack.top().second;
 
 			std::cout << count << " stack:\t" << readable(top) << '\t';
-			std::cout << "token:" << readable(tokens.front()) << '\n';
+			std::cout << "token:" << readable(tokens.front().first) << '\n';
 
 			// терминал
-			if (top.type != symbol_type::NONTERMINAL)
+			if (top.type != symbol_type::NONTERMINAL && top.type != symbol_type::ACTION)
 			{
-				if (compare_symbols(top, tokens.front()))
+				if (compare_symbols(top, tokens.front().first))
 				{
-					node->tok = tokens.front();
+					node->tok = tokens.front().first;
+					node->line = tokens.front().second;
 					parse_stack.pop();
 					tokens.pop();
 				}
 				else
 				{
-					std::cerr << "Expected symbol: " << readable(top) << '\n';
-					exit(1);
+					ErrorReporter::report(TranslatorStages::PARSER, tokens.front().second,
+						"Expected symbol: " + readable(top) +
+						", found: " + readable(tokens.front().first));
+					syntax_errors++;
+					if (!recover_after_statement(tokens, parse_stack))
+						break;
 				}
 				continue;
 			}
-
 			// нетерминал
-			const std::vector<symbol>* rule_ptr = find_rule(top.index, tokens.front());
-			if (rule_ptr == nullptr)
+			else if (top.type != symbol_type::ACTION)
 			{
-				std::cerr << "No usable rule for " << readable(top)
-					<< " and token " << readable(tokens.front()) << '\n';
-				exit(1);
+				const std::vector<symbol>* rule_ptr = find_rule(top.index, tokens.front().first);
+				if (rule_ptr == nullptr)
+				{
+					ErrorReporter::report(TranslatorStages::PARSER, tokens.front().second,
+						"Parsing table lacks a rule for " + readable(top) +
+						" and token " + readable(tokens.front().first));
+					syntax_errors++;
+					if (!recover_after_statement(tokens, parse_stack))
+						break;
+					continue;
+				}
+
+				parse_stack.pop();
+				const std::vector<symbol>& rule = *rule_ptr;
+
+				if (compare_symbols(rule[0], symbol{ symbol_type::EPSILON, NONSPECIFIC_INDEX }))
+					continue;                          // у узла нет детей
+
+				for (const auto& s : rule)
+					node->ch.push_back(make_node(s));
+				for (int i = (int)node->ch.size() - 1; i >= 0; i--)
+					parse_stack.push({ node->ch[i]->sym, node->ch[i] });
 			}
+			// действие
+			else
+			{
+				parse_stack.pop();
 
-			parse_stack.pop();
-			const std::vector<symbol>& rule = *rule_ptr;
-
-			if (compare_symbols(rule[0], symbol{ symbol_type::EPSILON, NONSPECIFIC_INDEX }))
-				continue;                          // у узла нет детей
-
-			for (const auto& s : rule)
-				node->ch.push_back(make_node(s));
-			for (int i = (int)node->ch.size() - 1; i >= 0; i--)
-				parse_stack.push({ node->ch[i]->sym, node->ch[i] });
+			}
 		}
 
-		if (tokens.front().type != symbol_type::ENDOFFILE)
+		if (syntax_errors > 0)
+			throw std::runtime_error("Syntax analysis failed");
+
+		if (tokens.front().first.type != symbol_type::ENDOFFILE)
 		{
-			std::cerr << "Unexpected tokens after end of program\n";
-			exit(1);
+			ErrorReporter::report(TranslatorStages::PARSER, tokens.front().second,
+				"Unexpected tokens after end of program");
+			throw std::runtime_error("Syntax analysis failed");
 		}
+
+		std::set<std::string> declared_identifiers;
+		std::set<std::string> initialized_identifiers;
+		int semantic_errors = 0;
+		check_semantics(root, declared_identifiers, initialized_identifiers, semantic_errors);
+		if (semantic_errors > 0)
+			throw std::runtime_error("Semantic analysis failed");
 
 		// ПОЛИЗ
 		poliz.clear();
 		label_cnt = 0;
 		tmp_cnt = 0;
 		gen(root, -1);
-		print_poliz();
+		std::ofstream output_stream(FileNames::POLIZ_OUTPUT);
+		std::cout << "\nPOLIZ:\n";
+		print_poliz(std::cout);
+		print_poliz(output_stream);
 	}
 
-	void print_poliz()
+	void print_poliz(std::ostream &output_stream)
 	{
-		std::cout << "\nPOLIZ:\n";
 		for (const auto& s : poliz)
 		{
-			std::cout << s;
-			bool end_of_line = (s == "@JZ" || s == "@JMP" || s == "=" || s.back() == ':');
-			std::cout << (end_of_line ? '\n' : ' ');
+			output_stream << s;
+			bool end_of_line = (s == "@JZ" || s == "@JMP" || s == "=" || s.back() == ':' || s == "print");
+			output_stream << (end_of_line ? '\n' : ' ');
 		}
 	}
 

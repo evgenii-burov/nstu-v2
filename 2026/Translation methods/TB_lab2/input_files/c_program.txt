@@ -1,0 +1,15 @@
+int main(){
+	int a = 2;
+	switch(a)
+	{
+	case 1:
+		print(a);
+		break;
+	case 2:
+		a = a+3;
+		print(a);
+	default:
+		a=a*9;
+		print(a);
+	}
+}

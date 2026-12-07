@@ -1,6 +1,0 @@
-Lexer: line 1: Expected a number
-Lexer: line 2: Const identifier must consist of uppercase letters and '_' 
-Lexer: line 3: Unknown symbol
-Lexer: line 4: Unknown operator
-Lexer: line 5: Expected a number
-Expected symbol: main

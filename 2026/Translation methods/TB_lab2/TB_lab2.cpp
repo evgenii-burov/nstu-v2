@@ -1,31 +1,44 @@
-﻿#include <clocale>
-#include "lexical_analyzer.h"
-#include "grammar_parser.h"
-#include "syntax_analyzer.h"
-#include "asm_generator.h"
-#include "error_handling.h"
+﻿#include "modules/lexical_analyzer.h"
+#include "modules/grammar_parser.h"
+#include "modules/syntax_analyzer.h"
+#include "modules/asm_generator.h"
+#include "modules/error_handling.h"
 
 int main()
 {
-	CerrToFile errors(ERROR_FILE);
-	LexicalAnalyzer lx;
-	lx.tokenize("test_program2.txt");
+	try
+	{ 
+		CerrToFile errors(ERROR_FILE);
+		LexicalAnalyzer lx(static_table, dynamic_table);
+		lx.tokenize(FileNames::C_PROGRAM_FILE);
 
-	GrammarParser gp;
+		GrammarParser gp(static_table, PARSING_TABLE);
 
-	gp.print_nullable();
-	gp.print_first();
-	gp.print_follow();
-	gp.print_parsing_table();
+		gp.print_nullable();
+		gp.print_first();
+		gp.print_follow();
+		gp.print_parsing_table();
 
-	DynamicTable dt;
-	dt.read_from_file("dynamic_table.txt");
-	dt.output_table(std::cout);
+		dynamic_table.read_from_file(FileNames::DYNAMIC_TABLE_OUTPUT);
+		dynamic_table.output_table(std::cout);
+		std::cout << "\n";
+		
+		SyntaxAnalyzer s(static_table, dynamic_table, PARSING_TABLE);
+		s.parse(FileNames::TOKENS_OUTPUT);
+		if (ErrorReporter::error_count > 0)
+			throw std::runtime_error("Translation stopped because errors were found");
 
-	SyntaxAnalyzer s;
-	s.parse("tokens.txt");
+		AsmGenerator gen(FileNames::POLIZ_OUTPUT);
+		gen.generate(FileNames::ASSEMBLY_OUTPUT);
+	}
 
-	AsmGenerator::write("program.asm", s.get_poliz());
+	catch (const std::exception& e)
+	{
+		std::cout << "Translation terminated: "
+			<< e.what() << '\n';
+
+		return 1;
+	}
 
 	return 0;
 }

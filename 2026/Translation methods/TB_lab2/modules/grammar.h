@@ -1,7 +1,6 @@
 #pragma once
 #include <map>
 #include <set>
-#include "static_table.h"
 
 enum symbol_type {
 	ID,
@@ -16,13 +15,6 @@ enum symbol_type {
 	NONTERMINAL,
 	ENDOFFILE,
 	ACTION
-};
-
-enum action_id {
-	A_DECLARE, A_INIT_ADDR, A_PUSH_ADDR, A_PUSH_VAR, A_PUSH_CONST,
-	A_EXPR_OPEN, A_OP, A_NEG, A_EXPR_CLOSE, A_ASSIGN,
-	A_CONST_BEGIN, A_CONST_END, A_DECL_CONST, A_SET_CONST,
-	A_SW_BEGIN, A_CASE_TEST, A_DEFAULT, A_BRK, A_SW_END
 };
 
 // specifies any grammar symbol,
@@ -57,3 +49,22 @@ const int NONSPECIFIC_INDEX = -1;
 using ParsingTable = std::map<std::pair<int, symbol>, std::vector<symbol>>;
 
 inline ParsingTable PARSING_TABLE{};
+
+struct TranslatorStages
+{
+	static constexpr const char* LEXER = "Lexer";
+	static constexpr const char* PARSER = "Parser";
+	static constexpr const char* SEMANTIC = "Semantic analyzer";
+	static constexpr const char* ASSEMBLY_GEN = "Assembly generator";
+};
+
+struct FileNames
+{
+	static constexpr const char* GRAMMAR_FILE = "input_files/grammar_for_parsing.txt";
+	static constexpr const char* C_PROGRAM_FILE = "input_files/c_program.txt";
+	static constexpr const char* STATIC_TABLE_INIT = "input_files/static_characters.txt";
+	static constexpr const char* TOKENS_OUTPUT = "output_files/tokens.txt";
+	static constexpr const char* DYNAMIC_TABLE_OUTPUT = "output_files/dynamic_table.txt";
+	static constexpr const char* POLIZ_OUTPUT = "output_files/poliz.txt";
+	static constexpr const char* ASSEMBLY_OUTPUT = "output_files/program.asm";
+};

@@ -131,14 +131,14 @@
     <ClCompile Include="TB_lab2.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="asm_generator.h" />
-    <ClInclude Include="dynamic_table.h" />
-    <ClInclude Include="error_handling.h" />
-    <ClInclude Include="grammar.h" />
-    <ClInclude Include="grammar_parser.h" />
-    <ClInclude Include="lexical_analyzer.h" />
-    <ClInclude Include="static_table.h" />
-    <ClInclude Include="syntax_analyzer.h" />
+    <ClInclude Include="modules\asm_generator.h" />
+    <ClInclude Include="modules\dynamic_table.h" />
+    <ClInclude Include="modules\error_handling.h" />
+    <ClInclude Include="modules\grammar.h" />
+    <ClInclude Include="modules\grammar_parser.h" />
+    <ClInclude Include="modules\lexical_analyzer.h" />
+    <ClInclude Include="modules\static_table.h" />
+    <ClInclude Include="modules\syntax_analyzer.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

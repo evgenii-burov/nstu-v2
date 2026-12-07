@@ -4,18 +4,19 @@
 #include <fstream>
 #include <vector>
 #include <set>
-#include "static_table.h"
-#include "dynamic_table.h"
-#include "grammar.h"
-#include "error_handling.h"
+#include "modules/static_table.h"
+#include "modules/dynamic_table.h"
+#include "modules/grammar.h"
+#include "modules/error_handling.h"
 
 class LexicalAnalyzer {
 private:
-	StaticTable static_table;
+	StaticTable &static_table;
 
-	DynamicTable dynamic_table;
+	DynamicTable &dynamic_table;
 
-	std::vector<symbol> tokens;
+	// symbol, line
+	std::vector<std::pair<symbol, int>> tokens;
 
 	enum states { S, ID, NUMBER, CONST, DELIMITER, OPERATOR, ERROR };
 
@@ -60,14 +61,19 @@ private:
 	}
 
 public:
-	LexicalAnalyzer()
-		: static_table("static_characters.txt"),
-		dynamic_table(),
+	LexicalAnalyzer(StaticTable& s, DynamicTable& d)
+		: static_table(s),
+		dynamic_table(d),
 		tokens({})
 	{};
 
 	void tokenize(std::string file_name) {
 		std::ifstream input_stream(file_name);
+
+		if (!input_stream)
+		{
+			ErrorReporter::report(TranslatorStages::LEXER, 0, "Error opening c program file", ErrorLevel::FATAL);
+		}
 
 		char ch;
 		std::string error_sequence;
@@ -123,7 +129,8 @@ public:
 					error_pos = { cur_line, cur_offset };
 					while (!is_legal_symbol(input_stream.peek()) && !input_stream.eof())
 					{
-						input_stream.get();
+						error_sequence += input_stream.get();
+						cur_offset++;
 					}
 				}
 				break;
@@ -142,10 +149,10 @@ public:
 				int identifier_index = static_table.find(identifier);
 				if (identifier_index == -1) {
 					identifier_index = dynamic_table.insert(identifier, "int", symbol_type::ID, "-");
-					tokens.push_back(symbol{ symbol_type::ID, identifier_index });
+					tokens.push_back({ { symbol_type::ID, identifier_index }, cur_line });
 				}
 				else {
-					tokens.push_back(symbol{ symbol_type::KEYWORD, identifier_index });
+					tokens.push_back({ { symbol_type::KEYWORD, identifier_index }, cur_line });
 				}
 
 				current_state = S;
@@ -156,6 +163,18 @@ public:
 				if (ch == '0' && std::isdigit(input_stream.peek())) {
 					current_state = ERROR;
 					error_sequence = ch;
+					while (std::isdigit(input_stream.peek())) {
+						ch = input_stream.get();
+						cur_offset++;
+						error_sequence += ch;
+					}
+					while (is_id_character(input_stream.peek())) {
+						ch = input_stream.get();
+						cur_offset++;
+						error_sequence += ch;
+					}
+					error_msg = "Invalid integer literal";
+					error_pos = { cur_line, cur_offset - (int)error_sequence.size() + 1 };
 					break;
 				}
 				std::string number(1, ch);
@@ -181,7 +200,7 @@ public:
 
 				//process number
 				int number_index = dynamic_table.insert(number, "int", symbol_type::INT_LITERAL, number);
-				tokens.push_back(symbol{ symbol_type::INT_LITERAL, number_index});
+				tokens.push_back({ { symbol_type::INT_LITERAL, number_index }, cur_line });
 
 				current_state = S;
 				break;
@@ -197,18 +216,20 @@ public:
 				}
 				if (std::islower(input_stream.peek())) {
 					current_state = ERROR;
-					error_sequence = ch;
+					error_sequence = const_str;
 					error_msg = "Const identifier must consist of uppercase letters and \'_\' ";
-					error_pos = { cur_line, cur_offset - 1 };
-					while (std::islower(input_stream.peek())) {
-						input_stream.get();
+					while (is_id_character(input_stream.peek())) {
+						ch = input_stream.get();
+						cur_offset++;
+						error_sequence += ch;
 					}
+					error_pos = { cur_line, cur_offset - (int)error_sequence.size() + 1 };
 					break;
 				}
 
 				//process const
 				int const_index = dynamic_table.insert(const_str, "int", symbol_type::CONST_ID, "-");
-				tokens.push_back(symbol{ symbol_type::CONST_ID, const_index });
+				tokens.push_back({ { symbol_type::CONST_ID, const_index }, cur_line });
 
 				current_state = S;
 				break;
@@ -217,7 +238,7 @@ public:
 			{
 				//process delimiter
 				int delimiter_index = static_table.find(std::string(1, ch));
-				tokens.push_back({ symbol_type::DELIMITER, delimiter_index });
+				tokens.push_back({ { symbol_type::DELIMITER, delimiter_index }, cur_line });
 
 				current_state = S;
 				break;
@@ -234,33 +255,35 @@ public:
 				if(operator_index == -1) {
 					current_state = ERROR;
 					error_msg = "Unknown operator";
-					error_pos = { cur_line, cur_offset - operator_str.size() };
+					error_sequence = operator_str;
+					error_pos = { cur_line, cur_offset - (int)operator_str.size() + 1 };
 					break;
 				}
 				else
 				{
-					tokens.push_back(symbol{ static_table.at(operator_index).first, operator_index});
+					tokens.push_back({ { static_table.at(operator_index).first, operator_index }, cur_line });
 				}
 				current_state = S;
 				break;
 			}
 			case ERROR:
 			{
-				ErrorReporter::report("Lexer", cur_line, error_msg);
+				ErrorReporter::report(TranslatorStages::LEXER, error_pos.first,
+					error_msg + ": '" + error_sequence + "'", ErrorLevel::ERROR);
 				current_state = S;
 				break;
 			}
 			}
 		}
-		input_stream.close(); //finished tokenizing
+		input_stream.close();
 
-		std::ofstream output_stream("dynamic_table.txt");
+		std::ofstream output_stream(FileNames::DYNAMIC_TABLE_OUTPUT);
 		dynamic_table.output_table(output_stream);
 		output_stream.close();
 
-		output_stream.open("tokens.txt");
+		output_stream.open(FileNames::TOKENS_OUTPUT);
 		for (const auto token : tokens) {
-			output_stream << token.type << '\t' << token.index << '\n';
+			output_stream << token.first.type << '\t' << token.first.index << '\t' << token.second << '\n';
 		}
 		output_stream.close();
 
