@@ -1,6 +1,6 @@
 #pragma once
-#include "grammar.h"
-#include "static_table.h"
+#include "modules/grammar.h"
+#include "modules/static_table.h"
 #include <vector>
 #include <iostream>
 #include <iomanip>

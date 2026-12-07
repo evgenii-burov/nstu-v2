@@ -4,10 +4,10 @@
 #include <fstream>
 #include <vector>
 #include <set>
-#include "static_table.h"
-#include "dynamic_table.h"
-#include "grammar.h"
-#include "error_handling.h"
+#include "modules/static_table.h"
+#include "modules/dynamic_table.h"
+#include "modules/grammar.h"
+#include "modules/error_handling.h"
 
 class LexicalAnalyzer {
 private:

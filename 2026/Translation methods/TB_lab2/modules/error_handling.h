@@ -4,7 +4,7 @@
 #include <string>
 #include <stdexcept>
 
-const char* ERROR_FILE = "errors.txt";
+const char* ERROR_FILE = "output_files/errors.txt";
 
 enum class ErrorLevel
 {

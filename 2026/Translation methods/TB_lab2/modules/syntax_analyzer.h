@@ -7,10 +7,9 @@
 #include <memory>
 #include <string>
 #include <set>
-#include <cstdlib>
-#include "grammar.h"
-#include "dynamic_table.h"
-#include "error_handling.h"
+#include "modules/grammar.h"
+#include "modules/dynamic_table.h"
+#include "modules/error_handling.h"
 
 bool compare_symbols(symbol s1, symbol s2)
 {

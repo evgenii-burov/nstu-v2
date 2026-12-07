@@ -60,11 +60,11 @@ struct TranslatorStages
 
 struct FileNames
 {
-	static constexpr const char* GRAMMAR_FILE = "grammar_for_parsing.txt";
-	static constexpr const char* C_PROGRAM_FILE = "c_program.txt";
-	static constexpr const char* STATIC_TABLE_INIT = "static_characters.txt";
-	static constexpr const char* TOKENS_OUTPUT = "tokens.txt";
-	static constexpr const char* DYNAMIC_TABLE_OUTPUT = "dynamic_table.txt";
-	static constexpr const char* POLIZ_OUTPUT = "poliz.txt";
-	static constexpr const char* ASSEMBLY_OUTPUT = "program.asm";
+	static constexpr const char* GRAMMAR_FILE = "input_files/grammar_for_parsing.txt";
+	static constexpr const char* C_PROGRAM_FILE = "input_files/c_program.txt";
+	static constexpr const char* STATIC_TABLE_INIT = "input_files/static_characters.txt";
+	static constexpr const char* TOKENS_OUTPUT = "output_files/tokens.txt";
+	static constexpr const char* DYNAMIC_TABLE_OUTPUT = "output_files/dynamic_table.txt";
+	static constexpr const char* POLIZ_OUTPUT = "output_files/poliz.txt";
+	static constexpr const char* ASSEMBLY_OUTPUT = "output_files/program.asm";
 };

@@ -1,5 +1,5 @@
 int main(){
-	int int_case = 2;
+	int int_case = 2 + int_case;
 int int_case1 = 2;
 switch (int_case)
 {

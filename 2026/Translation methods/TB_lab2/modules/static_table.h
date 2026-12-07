@@ -2,7 +2,7 @@
 #include <set>
 #include <string>
 #include <fstream>
-#include "grammar.h"
+#include "modules/grammar.h"
 
 class StaticTable
 {

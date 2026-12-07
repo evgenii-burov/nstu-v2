@@ -20,28 +20,28 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="lexical_analyzer.h">
+    <ClInclude Include="modules\asm_generator.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="static_table.h">
+    <ClInclude Include="modules\dynamic_table.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="dynamic_table.h">
+    <ClInclude Include="modules\error_handling.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="grammar.h">
+    <ClInclude Include="modules\grammar.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="syntax_analyzer.h">
+    <ClInclude Include="modules\grammar_parser.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="grammar_parser.h">
+    <ClInclude Include="modules\lexical_analyzer.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="poliz.h">
+    <ClInclude Include="modules\static_table.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="asm_generator.h">
+    <ClInclude Include="modules\syntax_analyzer.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

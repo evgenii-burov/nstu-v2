@@ -1,8 +1,8 @@
-﻿#include "lexical_analyzer.h"
-#include "grammar_parser.h"
-#include "syntax_analyzer.h"
-#include "asm_generator.h"
-#include "error_handling.h"
+﻿#include "modules/lexical_analyzer.h"
+#include "modules/grammar_parser.h"
+#include "modules/syntax_analyzer.h"
+#include "modules/asm_generator.h"
+#include "modules/error_handling.h"
 
 int main()
 {
