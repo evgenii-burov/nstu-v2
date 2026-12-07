@@ -225,7 +225,24 @@ private:
 		//added
 		else if (is_nt(n, "PRINT"))
 		{
-			poliz.push_back("&" + text_of(n->ch[2]->tok));
+			Node* operand = child_nt(n, "OPERAND");
+
+			if (!operand)
+			{
+				std::cerr << "POLIZ error: PRINT without OPERAND\n";
+				exit(1);
+			}
+
+			std::vector<Node*> lv;
+			leaves(operand, lv);
+
+			if (lv.size() != 1)
+			{
+				std::cerr << "POLIZ error: invalid PRINT operand\n";
+				exit(1);
+			}
+
+			poliz.push_back(text_of(lv[0]->tok));
 			poliz.push_back("print");
 		}
 		//added
@@ -382,17 +399,19 @@ public:
 		label_cnt = 0;
 		tmp_cnt = 0;
 		gen(root, -1);
-		print_poliz();
+		std::ofstream output_stream("poliz.txt");
+		print_poliz(std::cout);
+		print_poliz(output_stream);
 	}
 
-	void print_poliz()
+	void print_poliz(std::ostream &output_stream)
 	{
-		std::cout << "\nPOLIZ:\n";
+		output_stream << "\nPOLIZ:\n";
 		for (const auto& s : poliz)
 		{
-			std::cout << s;
-			bool end_of_line = (s == "@JZ" || s == "@JMP" || s == "=" || s.back() == ':');
-			std::cout << (end_of_line ? '\n' : ' ');
+			output_stream << s;
+			bool end_of_line = (s == "@JZ" || s == "@JMP" || s == "=" || s.back() == ':' || s == "print");
+			output_stream << (end_of_line ? '\n' : ' ');
 		}
 	}
 

@@ -69,6 +69,11 @@ public:
 	void tokenize(std::string file_name) {
 		std::ifstream input_stream(file_name);
 
+		if (!input_stream)
+		{
+			ErrorReporter::report(TranslatorStages::LEXER, 0, "Error opening c program file", ErrorLevel::FATAL);
+		}
+
 		char ch;
 		std::string error_sequence;
 		std::string error_msg = "default_error";
@@ -246,7 +251,7 @@ public:
 			}
 			case ERROR:
 			{
-				ErrorReporter::report("Lexer", cur_line, error_msg);
+				ErrorReporter::report(TranslatorStages::LEXER, cur_line, error_msg, ErrorLevel::FATAL);
 				current_state = S;
 				break;
 			}

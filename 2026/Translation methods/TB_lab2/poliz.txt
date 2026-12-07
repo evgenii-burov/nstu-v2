@@ -1,0 +1,26 @@
+
+POLIZ:
+&CONST_NUM 22 @neg =
+&a 213 =
+a print
+789 print
+CONST_NUM print
+&@t0 a =
+@t0 0 == @m1 @JZ
+&a 1 =
+@m0 @JMP
+@m2 @JMP
+@m1:
+@t0 1 == @m3 @JZ
+@m2:
+&b a 2 == a 5 < != =
+@m0 @JMP
+@m4 @JMP
+@m3:
+@t0 2 == @m5 @JZ
+@m4:
+&a a 1 < =
+@m0 @JMP
+@m5:
+@m0 @JMP
+@m0:

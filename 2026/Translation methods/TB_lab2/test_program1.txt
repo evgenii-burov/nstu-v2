@@ -1,6 +1,9 @@
-int main@(){
+int main(){
 	const int CONST_NUM = -22;
 	int a = 213;
+	print(a);
+	print(789);
+	print(CONST_NUM);
 	switch(a){
 	case 0:
 		a = 1;

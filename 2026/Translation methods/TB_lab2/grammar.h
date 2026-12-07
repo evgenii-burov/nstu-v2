@@ -1,7 +1,6 @@
 #pragma once
 #include <map>
 #include <set>
-#include "static_table.h"
 
 enum symbol_type {
 	ID,
@@ -57,3 +56,15 @@ const int NONSPECIFIC_INDEX = -1;
 using ParsingTable = std::map<std::pair<int, symbol>, std::vector<symbol>>;
 
 inline ParsingTable PARSING_TABLE{};
+
+struct TranslatorStages
+{
+	static constexpr const char* LEXER = "Lexer";
+	static constexpr const char* PARSER = "Parser";
+	static constexpr const char* ASSEMBLY_GEN = "Assembly generator";
+};
+
+struct FileNames
+{
+	static constexpr const char* C_PROGRAM_FILE_NAME = "c_program.txt";
+};

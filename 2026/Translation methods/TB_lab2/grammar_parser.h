@@ -3,10 +3,29 @@
 #include "static_table.h"
 #include <vector>
 #include <iostream>
+#include <iomanip>
 
 class GrammarParser
 {
 private:
+
+	std::string readable(symbol sym)
+	{
+		std::string s;
+		int type = sym.type;
+		switch (type)
+		{
+		case symbol_type::ID:            s = "id"; break;
+		case symbol_type::CONST_ID:      s = "const_id"; break;
+		case symbol_type::INT_LITERAL:   s = "int_literal"; break;
+		case symbol_type::EXPR_OPERATOR: s = "operator"; break;
+		case symbol_type::EPSILON:       s = "eps"; break;
+		case symbol_type::ENDOFFILE:     s = "#"; break;
+		default:                         s = static_table.at(sym.index).second;
+		}
+		return s;
+	}
+
 	const StaticTable& static_table;
 
 	ParsingTable& parsing_table;
@@ -466,39 +485,6 @@ private:
 		}
 	}
 
-	std::string readable(symbol sym)
-	{
-		std::string s;
-		int type = sym.type;
-		switch (type)
-		{
-		case symbol_type::ID:
-			s = "id";
-			break;
-		case symbol_type::CONST_ID:
-			s = "const_id";
-			break;
-		case symbol_type::INT_LITERAL:
-			s = "int_literal";
-			break;
-		case symbol_type::EXPR_OPERATOR:
-			s = "operator";
-			break;
-		case symbol_type::EPSILON:
-			s = "eps";
-			break;
-		case symbol_type::ENDOFFILE:
-			s = "#";
-			break;
-		case symbol_type::ACTION:
-			s = ACTIONS.at(sym.index).second;
-			break;
-		default:
-			s = static_table.at(sym.index).second;
-		}
-		return s;
-	}
-
 	enum states {
 		STATE_S,
 		// NONTERMINAL
@@ -532,7 +518,9 @@ public:
 		for (const auto& bucket : is_nullable)
 		{
 			std::cout << std::boolalpha;
-			std::cout << readable(symbol(bucket.first, 0)) << "\t" << bucket.second << "\n";
+			std::cout << std::left << std::setw(30);
+			std::cout << readable(symbol(symbol_type::NONTERMINAL, bucket.first));
+			std::cout << bucket.second << "\n";
 		}
 		std::cout << "\n";
 	}
@@ -541,7 +529,8 @@ public:
 	{
 		std::cout << "First:\n";
 		for (const auto& bucket : first_s)		{
-			std::cout << bucket.first << "|\t";
+			std::cout << std::left << std::setw(30);
+			std::cout << readable(symbol(symbol_type::NONTERMINAL, bucket.first));
 			for (const auto& symbol : bucket.second)
 			{
 				std::cout << readable(symbol) << "\t";
@@ -556,7 +545,8 @@ public:
 		std::cout << "Follow:\n";
 		for (const auto& bucket : follow_s)
 		{
-			std::cout << bucket.first << "|\t";
+			std::cout << std::left << std::setw(30);
+			std::cout << readable(symbol(symbol_type::NONTERMINAL, bucket.first));
 			for (const auto& symbol : bucket.second)
 			{
 				std::cout << readable(symbol) << "\t";
@@ -570,10 +560,14 @@ public:
 	{
 		for (const auto& bucket : parsing_table)
 		{
-			std::cout << static_table.at(bucket.first.first).second << ", " << readable(bucket.first.second) << ":=\t";
+			std::cout << std::left << std::setw(22);
+			std::cout << static_table.at(bucket.first.first).second;
+			std::cout << "|";
+			std::cout << std::left << std::setw(15);
+			std::cout << readable(bucket.first.second) << ":=\t";
 			for (const auto& symbol : bucket.second)
 			{
-				std::cout << readable(symbol) << '\t';
+				std::cout << readable(symbol) << "    ";
 			}
 			std::cout << '\n';
 		}

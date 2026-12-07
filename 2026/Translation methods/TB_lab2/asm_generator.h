@@ -88,7 +88,7 @@ private:
 	{
 		for (std::string s : poliz)
 		{
-			if (is_jump(s) || is_op(s) || is_number(s) || is_label_def(s) || is_label_ref(s))
+			if (is_jump(s) || is_op(s) || is_number(s) || is_label_def(s) || is_label_ref(s) || is_print(s))
 				continue;
 			if (s[0] == '&') s = s.substr(1);
 			if (seen.insert(s).second) vars.push_back(s);
@@ -174,7 +174,11 @@ private:
 			}
 			else if (is_print(s))
 			{
-				// вывод
+				ins("pop eax");
+				ins("push eax");
+				ins("push offset fmt_int");
+				ins("call printf");
+				ins("add esp, 8");
 			}
 			else
 			{
@@ -184,18 +188,21 @@ private:
 
 		std::ostringstream out;
 		out << ".386\n";
-		out << ".model flat, stdcall\n";
-		out << "option casemap:none\n\n";
+		out << ".model flat, stdcall\n\n";
+		out << "includelib legacy_stdio_definitions.lib\n\n";
+		out << "extern printf: proc\n";
 		out << "ExitProcess PROTO :DWORD\n";
-		out << "includelib kernel32.lib\n\n";
 		out << ".data\n";
+		out << "fmt_int db \"%d\", 10, 0\n";
+
 		for (const auto& v : vars)
 			out << var_name(v) << " dd 0\n";
 		out << "\n.code\n";
-		out << "start:\n";
+		out << "main proc\n";
 		out << code.str();
 		out << "\tpush 0\n\tcall ExitProcess\n";   // после последней метки обязательно есть инструкция
-		out << "end start\n";
+		out << "main endp\n";
+		out << "end main\n";
 		return out.str();
 	}
 };

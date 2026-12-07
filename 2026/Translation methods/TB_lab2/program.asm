@@ -1,18 +1,19 @@
 .386
 .model flat, stdcall
-option casemap:none
 
+includelib legacy_stdio_definitions.lib
+
+extern printf: proc
 ExitProcess PROTO :DWORD
-includelib kernel32.lib
-
 .data
+fmt_int db "%d", 10, 0
 v_CONST_NUM dd 0
 v_a dd 0
 tmp0 dd 0
 v_b dd 0
 
 .code
-start:
+main proc
 	push offset v_CONST_NUM
 	push 22
 	pop eax
@@ -26,6 +27,24 @@ start:
 	pop ebx
 	pop eax
 	mov dword ptr [eax], ebx
+	push dword ptr [v_a]
+	pop eax
+	push eax
+	push offset fmt_int
+	call printf
+	add esp, 8
+	push 789
+	pop eax
+	push eax
+	push offset fmt_int
+	call printf
+	add esp, 8
+	push dword ptr [v_CONST_NUM]
+	pop eax
+	push eax
+	push offset fmt_int
+	call printf
+	add esp, 8
 	push offset tmp0
 	push dword ptr [v_a]
 	pop ebx
@@ -121,4 +140,5 @@ L5:
 L0:
 	push 0
 	call ExitProcess
-end start
+main endp
+end main
